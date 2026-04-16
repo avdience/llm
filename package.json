@@ -1,6 +1,6 @@
 {
   "name": "@avdience/llm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Provider-portable LLM abstraction layer for the Avdience portfolio.",
   "type": "module",
   "main": "dist/index.js",
