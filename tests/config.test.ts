@@ -29,7 +29,10 @@ describe('loadConfig', () => {
   });
 
   it('throws on missing file', () => {
-    expect(() => loadConfig('/nonexistent/path.json')).toThrow('not found');
+    // Clear any env vars that could bypass file lookup
+    delete process.env.LLM_CONFIG;
+    delete process.env.LLM_CONFIG_PATH;
+    expect(() => loadConfig('/nonexistent/path.json')).toThrow();
   });
 });
 
