@@ -3,6 +3,8 @@ export interface ModelConfig {
   model: string;
   base_url?: string;
   api_key_env?: string;
+  /** Anthropic only: sent as output_config.effort. Haiku 5.5 and Opus 5.5 default to medium. */
+  effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 }
 
 export interface LlmConfig {
@@ -54,7 +56,7 @@ export interface Tool {
 export interface CompletionResult {
   text: string;
   tool_calls: ToolCall[];
-  stop_reason: 'end' | 'tool_use' | 'max_tokens';
+  stop_reason: 'end' | 'tool_use' | 'max_tokens' | 'refusal';
   usage: { input_tokens: number; output_tokens: number };
   model: string;
   provider: string;

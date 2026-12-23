@@ -28,8 +28,8 @@ Create `llm.config.json` in your repo root:
 ```json
 {
   "aliases": {
-    "fast-cheap": { "provider": "anthropic", "model": "claude-haiku-4-5-20251001" },
-    "reasoning-heavy": { "provider": "anthropic", "model": "claude-sonnet-4-6" },
+    "fast-cheap": { "provider": "anthropic", "model": "claude-haiku-5-5", "effort": "low" },
+    "reasoning-heavy": { "provider": "anthropic", "model": "claude-sonnet-5-5" },
     "fast-cheap-fallback": { "provider": "openai", "model": "gpt-4o-mini" },
     "local": {
       "provider": "openai-compatible",
@@ -57,6 +57,17 @@ Create `llm.config.json` in your repo root:
 | `anthropic` | `ANTHROPIC_API_KEY` | Claude models |
 | `openai` | `OPENAI_API_KEY` | GPT models |
 | `openai-compatible` | none (set `api_key_env`) | Ollama, LM Studio, vLLM, OpenRouter, Gemini via OpenAI-compat endpoint |
+
+`effort` (Anthropic only, optional) is sent as `output_config.effort`: `low`, `medium`, `high`, `xhigh` or `max`. Haiku 5.5 and Opus 5.5 think by default at `medium`, and thinking counts towards `max_tokens`, so set `low` on fast, short-answer aliases.
+
+### Migrating from 0.1 to 0.2
+
+0.2.0 adds support for the current Claude models. Nothing changes for an app until it edits its `llm.config.json`.
+
+- **Sampling values are dropped where the model rejects them.** Claude Fable, Mythos, every 5.x Opus, Sonnet and Haiku, and Opus 4.7 and 4.8 return a 400 for `temperature`, `top_p` or `top_k`. The package now leaves `temperature` out for those models, so callers passing `temperature: 0` keep working. Older models still receive it.
+- **`stop_reason` can be `'refusal'`.** A request Claude declines used to come back as `'end'` with empty text. Check for `'refusal'` wherever an empty answer would be mistaken for a real one.
+- **New optional `effort` on a model setting**, described above.
+- `^0.1.0` does not pick up 0.2.0. Upgrade with `npm install @avdience/llm@^0.2.0`, then change the aliases to `claude-haiku-5-5` and `claude-sonnet-5-5`.
 
 ### Failover
 
