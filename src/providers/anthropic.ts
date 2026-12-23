@@ -10,6 +10,21 @@ import { toAnthropicTools, extractAnthropicToolCalls } from '../tools.js';
 
 let client: Anthropic | null = null;
 
+// Models that return a 400 for temperature, top_p or top_k (Claude API docs, Dec 2026).
+// Unknown or older models keep the caller's value.
+const REJECTS_SAMPLING = [/^claude-(fable|mythos)-/, /^claude-(opus|sonnet|haiku)-5/, /^claude-opus-4-[78]/];
+
+export function acceptsSampling(model: string): boolean {
+  return !REJECTS_SAMPLING.some((pattern) => pattern.test(model));
+}
+
+function applyModelRules(params: any, config: ModelConfig, options: CompleteOptions): void {
+  if (options.temperature !== undefined && acceptsSampling(config.model)) {
+    params.temperature = options.temperature;
+  }
+  if (config.effort) params.output_config = { effort: config.effort };
+}
+
 function getClient(config: ModelConfig): Anthropic {
   const apiKeyEnv = config.api_key_env ?? 'ANTHROPIC_API_KEY';
   const apiKey = process.env[apiKeyEnv];
@@ -37,8 +52,8 @@ export async function callAnthropic(
   };
 
   if (options.system) params.system = options.system;
-  if (options.temperature !== undefined) params.temperature = options.temperature;
   if (options.stop_sequences) params.stop_sequences = options.stop_sequences;
+  applyModelRules(params, config, options);
   if (options.tools?.length) params.tools = toAnthropicTools(options.tools);
 
   const response = await anthropic.messages.create(params);
@@ -53,7 +68,9 @@ export async function callAnthropic(
       ? 'tool_use'
       : response.stop_reason === 'max_tokens'
         ? 'max_tokens'
-        : 'end';
+        : (response.stop_reason as string) === 'refusal'
+          ? 'refusal'
+          : 'end';
 
   return {
     text: textParts.join(''),
@@ -85,8 +102,8 @@ export async function* streamAnthropic(
   };
 
   if (options.system) params.system = options.system;
-  if (options.temperature !== undefined) params.temperature = options.temperature;
   if (options.tools?.length) params.tools = toAnthropicTools(options.tools);
+  applyModelRules(params, config, options);
 
   const stream = anthropic.messages.stream(params);
 
